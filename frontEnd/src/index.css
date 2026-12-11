@@ -1,5 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap');
 
+@import './styles/palettes.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -8,16 +10,10 @@
   font-family: 'Cairo', sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  color: #1c1a19;
-  background: #f5f2ee;
-  --brand-50: #f8f2ea;
-  --brand-100: #f0e4d5;
-  --brand-200: #e3c49d;
-  --brand-500: #b7773d;
-  --brand-700: #714b2d;
-  --brand-800: #4d3326;
-  --surface: rgba(255, 255, 255, 0.74);
-  --surface-strong: #fffdfb;
+  color: rgb(var(--c-stone-900));
+  background: rgb(var(--c-stone-100));
+  --surface: rgb(var(--c-white) / 0.74);
+  --surface-strong: rgb(var(--c-white));
   --shadow-soft: 0 18px 45px rgba(49, 36, 26, 0.08);
   --shadow-luxury: 0 26px 60px rgba(67, 43, 22, 0.14);
   font-synthesis: none;
@@ -38,8 +34,8 @@ body {
   direction: rtl;
   text-align: right;
   background:
-    radial-gradient(circle at top, rgba(226, 196, 157, 0.18), transparent 38%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(245, 242, 238, 0.96));
+    radial-gradient(circle at top, rgb(var(--c-cream-3) / 0.18), transparent 38%),
+    linear-gradient(180deg, rgb(var(--c-white) / 0.88), rgb(var(--c-stone-100) / 0.96));
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overscroll-behavior-y: none;
@@ -136,7 +132,7 @@ img {
 }
 
 ::selection {
-  background: rgba(183, 119, 61, 0.18);
+  background: rgb(var(--c-brand-400) / 0.25);
 }
 
 .line-clamp-2 {
@@ -147,15 +143,17 @@ img {
 }
 
 .luxury-panel {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(249, 245, 240, 0.88));
+  background: linear-gradient(135deg, rgb(var(--c-white) / 0.9), rgb(var(--c-cream) / 0.88));
   border: 1px solid rgba(120, 88, 58, 0.08);
   box-shadow: var(--shadow-soft);
 }
 
 .premium-button-primary {
-  background: linear-gradient(135deg, #6b4225 0%, #8f5c32 100%);
-  box-shadow: 0 18px 40px rgba(80, 50, 25, 0.18);
+  background: var(--accent-gradient);
+  box-shadow: var(--accent-shadow);
   border: 1px solid rgba(0,0,0,0.04);
+  color: rgb(var(--c-accent-fg));
+  font-weight: 700;
 }
 
 .premium-button-primary:hover {
@@ -164,15 +162,15 @@ img {
 }
 
 .premium-button-secondary {
-  background: linear-gradient(135deg, rgba(255,255,255,0.92), rgba(250,247,244,0.92));
+  background: linear-gradient(135deg, rgb(var(--c-white) / 0.92), rgb(var(--c-stone-50) / 0.92));
   border: 1px solid rgba(120, 96, 70, 0.08);
   box-shadow: 0 10px 22px rgba(80, 67, 58, 0.06);
-  color: var(--brand-700);
+  color: rgb(var(--c-brand-700));
 }
 
 .premium-button-secondary:hover {
   transform: translateY(-1px);
-  background: rgba(255,255,255,1);
+  background: rgb(var(--c-white));
 }
 
 /* WhatsApp styled button for quick inquiries */

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { AlertTriangle, Inbox, Search, X } from 'lucide-react';
 
 // ===== أصناف CSS مشتركة =====
-export const panelClass = 'rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04)] dark:border-stone-800 dark:bg-stone-900';
+export const panelClass = 'rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgb(var(--c-stone-900)/0.04)] dark:border-stone-800 dark:bg-stone-900';
 export const inputClass = 'w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-right text-sm text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:opacity-60 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500';
 export const fileInputClass = 'block w-full text-sm text-stone-600 file:me-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand-800 hover:file:bg-brand-100 dark:text-stone-300 dark:file:bg-brand-900/40 dark:file:text-brand-100';
 

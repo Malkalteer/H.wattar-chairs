@@ -21,7 +21,8 @@ const getSiteSettings = async (req, res) => {
   }
 };
 
-const ALLOWED_FIELDS = ['companyName', 'slogan', 'heroTitle', 'heroSubtitle', 'welcomeMessages', 'welcomeSlides', 'aboutText', 'contact', 'socialLinks', 'services', 'faqs', 'showPrices'];
+const ALLOWED_FIELDS = ['companyName', 'slogan', 'heroTitle', 'heroSubtitle', 'welcomeMessages', 'welcomeSlides', 'aboutText', 'contact', 'socialLinks', 'services', 'faqs', 'showPrices', 'colorTheme'];
+const COLOR_THEMES = ['classic', 'olive'];
 
 const updateSiteSettings = async (req, res) => {
   const uploadedImages = req.files || [];
@@ -67,6 +68,8 @@ const updateSiteSettings = async (req, res) => {
         }
         merged.phone = String(merged.phone || '').trim();
         settings.set('contact', merged);
+      } else if (key === 'colorTheme') {
+        if (COLOR_THEMES.includes(incomingSettings.colorTheme)) settings.colorTheme = incomingSettings.colorTheme;
       } else if (key === 'showPrices') {
         settings.showPrices = incomingSettings.showPrices === true || incomingSettings.showPrices === 'true';
       } else if (key === 'faqs') {

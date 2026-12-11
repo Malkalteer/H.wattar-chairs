@@ -1,23 +1,28 @@
 /** @type {import('tailwindcss').Config} */
+
+// كل الألوان الأساسية تُقرأ من متغيرات CSS (انظر src/styles/palettes.css)
+// حتى يمكن تبديل لوحة ألوان الموقع من لوحة التحكم دون إعادة البناء
+const scale = (name, steps) =>
+  Object.fromEntries(steps.map((step) => [step, `rgb(var(--c-${name}-${step}) / <alpha-value>)`]));
+
+const STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900];
+
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: '#f9f3ee',
-          100: '#f2e5d8',
-          200: '#e7d1b6',
-          300: '#d9b98b',
-          400: '#c88d5d',
-          500: '#a9653d',
-          600: '#8d4d2d',
-          700: '#5f3426',
-          800: '#38231d',
-          900: '#261712',
+        white: 'rgb(var(--c-white) / <alpha-value>)',
+        brand: scale('brand', STEPS),
+        stone: scale('stone', [...STEPS, 950]),
+        gold: 'rgb(var(--c-gold) / <alpha-value>)',
+        // لون التمييز (10%) لأزرار الشراء والطلب
+        accent: {
+          DEFAULT: 'rgb(var(--c-accent) / <alpha-value>)',
+          hover: 'rgb(var(--c-accent-hover) / <alpha-value>)',
+          fg: 'rgb(var(--c-accent-fg) / <alpha-value>)',
         },
-        gold: '#d9b779',
       },
       boxShadow: {
         soft: '0 12px 30px rgba(30, 20, 15, 0.12)',

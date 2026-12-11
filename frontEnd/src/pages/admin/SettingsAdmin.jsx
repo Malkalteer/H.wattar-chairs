@@ -1,14 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Building2, HelpCircle, ImagePlus, LayoutTemplate, Phone, Plus, Share2, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Building2, Check, HelpCircle, Palette, ImagePlus, LayoutTemplate, Phone, Plus, Share2, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { defaultSiteContent, mergeSiteSettings } from '../../data/siteContent';
 import { EXAMPLE_WHATSAPP } from '../../config/locale';
 import { imageUrl } from '../../utils/format';
+import { PALETTES, applyPalette, normalizePalette } from '../../config/palette';
+import { useSite } from '../../context/SiteContext';
 import { Button, Card, Field, PageHeader, Skeleton, Toggle, errorMessage, inputClass, useObjectUrls } from './adminUi';
 
 const SECTIONS = [
   { key: 'general', label: 'عام', icon: Building2 },
+  { key: 'appearance', label: 'الألوان', icon: Palette },
   { key: 'home', label: 'الصفحة الرئيسية', icon: LayoutTemplate },
   { key: 'contact', label: 'التواصل', icon: Phone },
   { key: 'social', label: 'التواصل الاجتماعي', icon: Share2 },
@@ -39,7 +42,49 @@ function SlideEditor({ slide, index, file, onChange, onFile, onRemove }) {
   );
 }
 
+function PaletteOption({ id, palette, selected, onSelect }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(id)}
+      aria-pressed={selected}
+      className={`relative overflow-hidden rounded-2xl border-2 p-1.5 text-right transition ${selected ? 'border-brand-600 ring-4 ring-brand-500/15' : 'border-stone-200 hover:border-stone-300 dark:border-stone-700 dark:hover:border-stone-600'}`}
+    >
+      {/* معاينة مصغّرة لصفحة بنسب الألوان */}
+      <div className="overflow-hidden rounded-xl" style={{ background: palette.swatches[0] }} aria-hidden="true">
+        <div className="flex h-7 items-center gap-1.5 px-3" style={{ background: palette.swatches[1] }}>
+          <span className="h-2 w-2 rounded-full bg-white/70" />
+          <span className="h-1.5 w-10 rounded-full bg-white/50" />
+          <span className="ms-auto h-3 w-3 rounded-full" style={{ background: palette.swatches[2] }} />
+        </div>
+        <div className="space-y-2 p-3">
+          <span className="block h-2 w-24 rounded-full" style={{ background: palette.swatches[1], opacity: 0.85 }} />
+          <span className="block h-1.5 w-32 rounded-full bg-black/10" />
+          <div className="flex gap-2 pt-1">
+            <span className="h-10 flex-1 rounded-lg bg-white/70" />
+            <span className="h-10 flex-1 rounded-lg bg-white/70" />
+          </div>
+          <span className="block h-5 w-20 rounded-full" style={{ background: palette.swatches[2] }} />
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-2 px-2 pb-1 pt-3">
+        <div>
+          <p className="text-sm font-bold text-stone-900 dark:text-stone-50">{palette.label}</p>
+          <p className="text-[11px] text-stone-500 dark:text-stone-400">{palette.description}</p>
+        </div>
+        <div className="flex -space-x-1.5 space-x-reverse">
+          {palette.swatches.map((color) => <span key={color} className="h-5 w-5 rounded-full ring-2 ring-white dark:ring-stone-900" style={{ background: color }} />)}
+        </div>
+      </div>
+      {selected && <span className="absolute left-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-white shadow"><Check size={14} strokeWidth={3} /></span>}
+    </button>
+  );
+}
+
 export default function SettingsAdmin({ onSettingsSaved }) {
+  const { siteSettings } = useSite() || {};
+  const livePalette = useRef(siteSettings?.colorTheme);
+  livePalette.current = siteSettings?.colorTheme;
   const [saved, setSaved] = useState(null);
   const [data, setData] = useState(defaultSiteContent);
   const [welcomeFiles, setWelcomeFiles] = useState({});
@@ -64,6 +109,14 @@ export default function SettingsAdmin({ onSettingsSaved }) {
     () => saved !== null && (JSON.stringify(saved) !== JSON.stringify(data) || Object.values(welcomeFiles).some(Boolean)),
     [saved, data, welcomeFiles]
   );
+
+  // معاينة حيّة للوحة الألوان المختارة قبل الحفظ
+  useEffect(() => {
+    if (saved !== null) applyPalette(data.colorTheme);
+  }, [data.colorTheme, saved]);
+
+  // عند مغادرة الإعدادات دون حفظ نعيد لوحة الموقع الحالية
+  useEffect(() => () => applyPalette(livePalette.current), []);
 
   // تنبيه قبل مغادرة الصفحة مع تغييرات غير محفوظة
   useEffect(() => {
@@ -175,6 +228,19 @@ export default function SettingsAdmin({ onSettingsSaved }) {
                 </div>
               </Card>
             </>
+          )}
+
+          {section === 'appearance' && (
+            <Card title="ألوان الموقع" description="تُطبَّق على المتجر ولوحة التحكم لجميع الزوار، في الوضعين الفاتح والداكن. يمكنك العودة للألوان الأصلية في أي وقت.">
+              <div className="grid gap-4 sm:grid-cols-2">
+                {Object.entries(PALETTES).map(([id, palette]) => (
+                  <PaletteOption key={id} id={id} palette={palette} selected={normalizePalette(data.colorTheme) === id} onSelect={(value) => set({ colorTheme: value })} />
+                ))}
+              </div>
+              <p className="mt-4 rounded-xl bg-stone-50 p-3 text-[11px] leading-5 text-stone-500 dark:bg-stone-950/50 dark:text-stone-400">
+                تشاهد الآن معاينة مباشرة. اضغط "حفظ التغييرات" لتطبيقها على الموقع، أو "تجاهل" للعودة.
+              </p>
+            </Card>
           )}
 
           {section === 'home' && (

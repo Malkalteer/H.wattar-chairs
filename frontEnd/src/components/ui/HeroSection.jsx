@@ -23,8 +23,8 @@ export default function HeroSection({ siteSettings }) {
   const activeSlide = visibleSlides[activeIndex % visibleSlides.length];
 
   return (
-    <section className="relative overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(201,148,93,0.22),_rgba(54,38,27,0.12)_35%,_rgba(245,245,244,1)_100%)] py-14 dark:bg-[radial-gradient(circle_at_top,_rgba(201,148,93,0.12),_rgba(12,10,8,0.35)_40%,_rgba(9,9,11,1)_100%)] sm:py-16">
-      <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.38),transparent_50%,rgba(255,255,255,0.15))]" />
+    <section className="relative overflow-hidden bg-[radial-gradient(circle_at_top,_rgb(var(--c-glow)/0.22),_rgb(var(--c-brand-900)/0.12)_35%,_rgb(var(--c-stone-100)/1)_100%)] py-14 dark:bg-[radial-gradient(circle_at_top,_rgb(var(--c-glow)/0.12),_rgb(var(--c-stone-950)/0.35)_40%,_rgb(var(--c-stone-950)/1)_100%)] sm:py-16">
+      <div className="absolute inset-0 bg-[linear-gradient(135deg,rgb(var(--c-white)/0.38),transparent_50%,rgb(var(--c-white)/0.15))]" />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div key={activeIndex} className="hero-slide-turn grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="flex flex-col justify-center">
@@ -73,7 +73,7 @@ export default function HeroSection({ siteSettings }) {
                 </div>
               )}
             <div className="mt-8 flex flex-wrap gap-3 sm:gap-4">
-              <Link to="/products" className="rounded-full bg-brand-700 px-5 py-3 text-sm font-medium text-white shadow-[0_16px_32px_rgba(120,77,31,0.28)] transition hover:-translate-y-0.5 hover:bg-brand-800 sm:px-6 sm:text-base">
+              <Link to="/products" className="rounded-full bg-accent px-5 py-3 text-sm font-bold text-accent-fg shadow-[var(--accent-shadow)] transition hover:-translate-y-0.5 hover:bg-accent-hover sm:px-6 sm:text-base">
                 تصفّح المنتجات
               </Link>
               <a

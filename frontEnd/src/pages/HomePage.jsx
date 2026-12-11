@@ -81,7 +81,7 @@ export default function HomePage({ siteSettings }) {
       <section id="about" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <SectionHeading title="من نحن" subtitle="منصة متخصصة في التصميم والحرفية" />
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-[28px] border border-stone-200 bg-gradient-to-br from-white via-[#fffdf9] to-[#f7efe6] p-6 shadow-[0_18px_40px_rgba(61,42,22,0.08)] dark:border-stone-700 dark:from-stone-900 dark:via-stone-900 dark:to-stone-950">
+          <div className="rounded-[28px] border border-stone-200 bg-gradient-to-br from-white via-[rgb(var(--c-white))] to-[rgb(var(--c-cream))] p-6 shadow-[0_18px_40px_rgba(61,42,22,0.08)] dark:border-stone-700 dark:from-stone-900 dark:via-stone-900 dark:to-stone-950">
             <p className="text-base leading-8 text-stone-700 sm:text-lg dark:text-stone-300">{siteSettings.aboutText}</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -147,9 +147,9 @@ export default function HomePage({ siteSettings }) {
         <div className="grid gap-5 md:grid-cols-3">
           {serviceCards.map((service, idx) => {
             const palettes = [
-              'from-[#fff7ed] via-[#fff] to-[#f6e7d3]',
-              'from-[#f7f3ff] via-[#fff] to-[#e8ddff]',
-              'from-[#edf8f2] via-[#fff] to-[#dff4ea]',
+              'from-[rgb(var(--c-cream))] via-[rgb(var(--c-white))] to-[rgb(var(--c-cream-2))]',
+              'from-[rgb(var(--tile-2-from))] via-[rgb(var(--c-white))] to-[rgb(var(--tile-2-to))]',
+              'from-[rgb(var(--tile-3-from))] via-[rgb(var(--c-white))] to-[rgb(var(--tile-3-to))]',
             ];
 
             return (
@@ -195,13 +195,13 @@ export default function HomePage({ siteSettings }) {
         </div>
       </section>
 
-      <section className="bg-[linear-gradient(135deg,#1f1917,#2a211d,#1a1715)] py-16 text-white dark:bg-[linear-gradient(135deg,#09090b,#171717,#09090b)]">
+      <section className="bg-[linear-gradient(135deg,rgb(var(--c-stone-900)),rgb(var(--c-stone-800)),rgb(var(--c-stone-950)))] py-16 text-white dark:bg-[linear-gradient(135deg,rgb(var(--c-stone-950)),rgb(var(--c-stone-900)),rgb(var(--c-stone-950)))]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading title="لماذا نحن؟" subtitle="اختر الجودة والالتزام" invert />
           <div className="grid gap-6 md:grid-cols-4">
             {[['تجربة مخصصة', 'نصمم لك منتجات تناسب أجواء منزلك.'], ['مواد عالية الجودة', 'نستخدم خشب وقماش وأقمشة متينة.'], ['خدمة سريعة', 'رد سريع وتواصل مباشر عبر واتساب.'], ['أسعار مناسبة', 'نقدم قيمة عالية مع جودة حقيقية.']].map(([title, desc]) => (
               <div key={title} className="rounded-[28px] border border-white/10 bg-white/5 p-6 shadow-[0_18px_35px_rgba(0,0,0,0.12)] backdrop-blur-sm">
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#f4d1a2] text-stone-900 shadow-lg shadow-[#d9a76b]/30">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-[rgb(var(--c-cream-3))] text-stone-900 shadow-lg shadow-brand-300/30">
                   <Check size={20} />
                 </div>
                 <h3 className="mb-2 text-lg font-bold text-white">{title}</h3>

@@ -56,6 +56,7 @@ export const defaultSiteContent = {
   ],
   socialLinks: { instagram: '', tiktok: '', facebook: '' },
   showPrices: true,
+  colorTheme: 'classic',
   contact: {
     phone: '+963900000000',
     whatsapp: '963900000000',
@@ -99,6 +100,7 @@ export const mergeSiteSettings = (settings = {}) => ({
     ? settings.welcomeMessages
     : defaultSiteContent.welcomeMessages,
   showPrices: settings.showPrices !== false,
+  colorTheme: settings.colorTheme === 'olive' ? 'olive' : 'classic',
   contact: { ...defaultSiteContent.contact, ...(settings.contact || {}) },
   socialLinks: { ...defaultSiteContent.socialLinks, ...(settings.socialLinks || {}) },
 });

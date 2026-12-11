@@ -27,6 +27,8 @@ const siteSettingsSchema = new mongoose.Schema(
     aboutText: { type: String, default: 'نحن شركة Wattar Chair متخصصة في تصنيع الكراسي والمجالس والمفروشات.' },
     // عرض أسعار المنتجات لكل الزوار (يتحكم به المدير)
     showPrices: { type: Boolean, default: true },
+    // لوحة ألوان الموقع: classic (البني الأصلي) أو olive (بيج/زيتي/برتقالي)
+    colorTheme: { type: String, enum: ['classic', 'olive'], default: 'classic' },
     contact: {
       phone: { type: String, default: '+963900000000' },
       whatsapp: { type: String, default: '963900000000' },

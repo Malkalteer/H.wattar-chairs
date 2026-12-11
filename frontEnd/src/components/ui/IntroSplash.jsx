@@ -22,8 +22,8 @@ export default function IntroSplash({ siteSettings, onComplete }) {
   }, [onComplete]);
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#f7f2eb] px-5 text-center dark:bg-stone-950">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(201,148,93,0.25),_transparent_58%)] dark:bg-[radial-gradient(ellipse_at_top,_rgba(201,148,93,0.12),_transparent_58%)]" />
+    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[rgb(var(--c-cream))] px-5 text-center dark:bg-stone-950">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgb(var(--c-glow)/0.25),_transparent_58%)] dark:bg-[radial-gradient(ellipse_at_top,_rgb(var(--c-glow)/0.12),_transparent_58%)]" />
       <div className="relative w-full max-w-3xl">
         <div className="mb-8 text-sm font-bold tracking-[0.2em] text-brand-700 dark:text-brand-300">
           {siteSettings.companyName}

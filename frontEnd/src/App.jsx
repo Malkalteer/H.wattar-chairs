@@ -22,13 +22,18 @@ import VerifyEmailPage from './pages/VerifyEmailPage';
 import { defaultSiteContent, mergeSiteSettings } from './data/siteContent';
 import { SiteProvider } from './context/SiteContext';
 import IntroSplash from './components/ui/IntroSplash';
+import { applyPalette } from './config/palette';
 
 // لوحة التحكم تُحمَّل عند الحاجة فقط حتى لا يحمّلها زوار المتجر
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 
 export default function App() {
   const { user, resendVerification } = useAuth();
-  const [siteSettings, setSiteSettings] = useState(defaultSiteContent);
+  // نبدأ باللوحة المحفوظة محليًا حتى لا تومض الألوان قبل وصول الإعدادات من الخادم
+  const [siteSettings, setSiteSettings] = useState(() => ({
+    ...defaultSiteContent,
+    colorTheme: document.documentElement.dataset.palette || defaultSiteContent.colorTheme,
+  }));
   const { pathname } = useLocation();
   // لوحة التحكم تعمل بواجهة مستقلة كاملة الشاشة (بدون شريط الموقع والفوتر)
   const isDashboard = pathname.startsWith('/admin') && user?.role === 'admin';
@@ -57,6 +62,11 @@ export default function App() {
   }, []);
 
   const applySettings = (settings) => setSiteSettings(mergeSiteSettings(settings));
+
+  // لوحة الألوان التي اختارها المدير تنطبق على كل الزوار
+  useEffect(() => {
+    applyPalette(siteSettings.colorTheme);
+  }, [siteSettings.colorTheme]);
   const dismissIntro = useCallback(() => setShowIntro(false), []);
 
   return (

@@ -187,7 +187,7 @@ export default function ProductDetailPage({ siteSettings }) {
                   key={`${image}-${index}`}
                   type="button"
                   onClick={() => setSelectedImage(image)}
-                  className={`overflow-hidden rounded-[18px] border-2 transition ${selectedImage === image ? 'border-brand-700 ring-2 ring-[#f0dac1] dark:ring-brand-900/40' : 'border-transparent opacity-75 hover:opacity-100'}`}
+                  className={`overflow-hidden rounded-[18px] border-2 transition ${selectedImage === image ? 'border-brand-700 ring-2 ring-[rgb(var(--c-cream-2))] dark:ring-brand-900/40' : 'border-transparent opacity-75 hover:opacity-100'}`}
                 >
                   <img src={image} alt={`${product.name}-${index + 1}`} className="h-20 w-full object-cover" />
                 </button>
@@ -196,10 +196,10 @@ export default function ProductDetailPage({ siteSettings }) {
           )}
         </div>
 
-        <div className="rounded-[32px] border border-stone-200/80 bg-[linear-gradient(135deg,rgba(255,255,255,0.96),rgba(248,242,236,0.92))] p-6 shadow-[0_22px_55px_rgba(58,39,23,0.08)] dark:border-stone-700 dark:bg-[linear-gradient(135deg,rgba(28,25,23,0.98),rgba(24,21,19,0.96))]">
+        <div className="rounded-[32px] border border-stone-200/80 bg-[linear-gradient(135deg,rgb(var(--c-white)/0.96),rgba(248,242,236,0.92))] p-6 shadow-[0_22px_55px_rgba(58,39,23,0.08)] dark:border-stone-700 dark:bg-[linear-gradient(135deg,rgb(var(--c-stone-900)/0.98),rgb(var(--c-stone-950)/0.96))]">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
-              <span className="inline-flex rounded-full bg-[#f7e7d4] px-2.5 py-1 text-[10px] font-medium text-brand-800 dark:bg-brand-900/30 dark:text-brand-200">{[product.category, product.subcategory].filter(Boolean).join(' / ')}</span>
+              <span className="inline-flex rounded-full bg-[rgb(var(--c-cream-2))] px-2.5 py-1 text-[10px] font-medium text-brand-800 dark:bg-brand-900/30 dark:text-brand-200">{[product.category, product.subcategory].filter(Boolean).join(' / ')}</span>
             </div>
             <button type="button" onClick={handleFavoriteToggle} className="flex h-12 w-12 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 shadow-sm hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200">
               <Heart size={18} className={isFavorite ? 'fill-red-500 text-red-500' : ''} />
@@ -309,7 +309,7 @@ export default function ProductDetailPage({ siteSettings }) {
         </div>
       </div>
 
-      <div className="mt-12 rounded-[32px] border border-stone-200 bg-[linear-gradient(135deg,rgba(255,255,255,0.96),rgba(249,245,240,0.92))] p-6 shadow-[0_22px_50px_rgba(50,35,25,0.08)] dark:border-stone-700 dark:bg-[linear-gradient(135deg,rgba(28,25,23,0.98),rgba(18,16,15,0.97))]">
+      <div className="mt-12 rounded-[32px] border border-stone-200 bg-[linear-gradient(135deg,rgb(var(--c-white)/0.96),rgba(249,245,240,0.92))] p-6 shadow-[0_22px_50px_rgba(50,35,25,0.08)] dark:border-stone-700 dark:bg-[linear-gradient(135deg,rgb(var(--c-stone-900)/0.98),rgb(var(--c-stone-950)/0.97))]">
         <h3 className="mb-6 text-2xl font-black text-stone-900 dark:text-stone-100">التقييمات</h3>
 
         <div className="mb-8 grid gap-4 lg:grid-cols-2">

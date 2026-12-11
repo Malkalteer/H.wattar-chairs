@@ -78,7 +78,7 @@ export default function ProductCard({ product }) {
         )}
 
         {product.featured && (
-          <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-brand-700 px-2.5 py-1 text-[10px] font-medium text-white shadow-md">
+          <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[10px] font-bold text-accent-fg shadow-md">
             <Sparkles size={12} /> مميز
           </span>
         )}
@@ -95,7 +95,7 @@ export default function ProductCard({ product }) {
       <div className="p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <h3 className="text-lg font-black text-stone-900 sm:text-xl dark:text-stone-100">{product.name}</h3>
-          <span className="rounded-full bg-gradient-to-r from-[#f7e6d2] to-[#efe3d1] px-2.5 py-1 text-[10px] font-medium text-brand-800 dark:from-brand-900/60 dark:to-stone-800 dark:text-brand-200 sm:text-[11px]">{[product.category, product.subcategory].filter(Boolean).join(' / ')}</span>
+          <span className="rounded-full bg-gradient-to-r from-[rgb(var(--c-cream-2))] to-[rgb(var(--c-cream-2))] px-2.5 py-1 text-[10px] font-medium text-brand-800 dark:from-brand-900/60 dark:to-stone-800 dark:text-brand-200 sm:text-[11px]">{[product.category, product.subcategory].filter(Boolean).join(' / ')}</span>
         </div>
 
         <p className="mb-4 line-clamp-2 text-sm leading-6 text-stone-600 dark:text-stone-300">{product.description}</p>

@@ -61,7 +61,7 @@ function KpiCard({ label, value, icon: Icon, delta, hint, onClick, highlight }) 
     <Wrapper
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`group relative overflow-hidden rounded-2xl border bg-white p-5 text-right shadow-[0_1px_2px_rgba(28,25,23,0.04)] transition dark:bg-stone-900 ${highlight ? 'border-brand-300 ring-4 ring-brand-500/5 dark:border-brand-700' : 'border-stone-200/80 dark:border-stone-800'} ${onClick ? 'hover:-translate-y-0.5 hover:shadow-md' : ''}`}
+      className={`group relative overflow-hidden rounded-2xl border bg-white p-5 text-right shadow-[0_1px_2px_rgb(var(--c-stone-900)/0.04)] transition dark:bg-stone-900 ${highlight ? 'border-brand-300 ring-4 ring-brand-500/5 dark:border-brand-700' : 'border-stone-200/80 dark:border-stone-800'} ${onClick ? 'hover:-translate-y-0.5 hover:shadow-md' : ''}`}
     >
       <div className="flex items-start justify-between gap-3">
         <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">{label}</span>

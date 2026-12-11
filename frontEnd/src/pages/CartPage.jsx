@@ -126,7 +126,7 @@ export default function CartPage({ siteSettings }) {
             })}
           </div>
 
-          <div className="h-fit rounded-[28px] border border-stone-200 bg-gradient-to-br from-white to-stone-50 p-6 shadow-[0_18px_45px_rgba(28,25,23,0.08)] dark:border-stone-700 dark:from-stone-900 dark:to-stone-950">
+          <div className="h-fit rounded-[28px] border border-stone-200 bg-gradient-to-br from-white to-stone-50 p-6 shadow-[0_18px_45px_rgb(var(--c-stone-900)/0.08)] dark:border-stone-700 dark:from-stone-900 dark:to-stone-950">
             <h3 className="mb-4 text-xl font-black">ملخص الطلب</h3>
 
             <div className="mb-4 rounded-2xl bg-stone-100 p-4 dark:bg-stone-800">

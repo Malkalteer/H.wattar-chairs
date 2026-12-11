@@ -172,7 +172,7 @@ export default function ProductsPage() {
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {orderedProducts.map((product) => (
-            <div key={product._id} className="rounded-[28px] bg-gradient-to-br from-white via-stone-50 to-stone-100 p-2 shadow-[0_20px_45px_rgba(28,25,23,0.06)] dark:from-stone-900 dark:via-stone-900 dark:to-stone-950">
+            <div key={product._id} className="rounded-[28px] bg-gradient-to-br from-white via-stone-50 to-stone-100 p-2 shadow-[0_20px_45px_rgb(var(--c-stone-900)/0.06)] dark:from-stone-900 dark:via-stone-900 dark:to-stone-950">
               <ProductCard product={product} />
             </div>
           ))}

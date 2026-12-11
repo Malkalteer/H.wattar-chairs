@@ -25,7 +25,7 @@ export const imageUrl = (src, fallback = 'https://placehold.co/800x800/3f2d1f/ff
 export const ORDER_STATUSES = {
   new: { label: 'جديد', color: 'bg-sky-50 text-sky-700 dark:bg-sky-900/20 dark:text-sky-300' },
   confirmed: { label: 'تم التأكيد', color: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/20 dark:text-indigo-300' },
-  in_production: { label: 'قيد التصنيع', color: 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300' },
+  in_production: { label: 'قيد التصنيع', color: 'bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-300' },
   ready: { label: 'جاهز للتسليم', color: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300' },
   delivered: { label: 'تم التسليم', color: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' },
   cancelled: { label: 'ملغي', color: 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-300' },
