@@ -6,15 +6,25 @@ const ALLOWED_ORIGINAL_EXT = ['.jpg', '.jpeg', '.png', '.webp'];
 const ALLOWED_MIME = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 
 // الملفات تُقرأ في الذاكرة أولًا (حد 3MB × 5)، ثم تُفحص، ثم تُحفظ في MongoDB فقط إن كانت صورًا حقيقية
+// فحص أولي متساهل: بعض الجوالات ترسل الصورة بلا امتداد (مثل 1000365908) أو بنوع application/octet-stream.
+// الحماية الفعلية في processImages التي تفحص أول بايتات الملف نفسه.
 const imageFilter = (req, file, cb) => {
-    const okType = ALLOWED_MIME.includes(file.mimetype);
-    const okExt = ALLOWED_ORIGINAL_EXT.includes(path.extname(file.originalname || '').toLowerCase());
+  const mime = (file.mimetype || '').toLowerCase();
+  const ext = path.extname(file.originalname || '').toLowerCase();
 
-    if (okType && okExt) return cb(null, true);
-
-    const error = new Error('نوع الملف غير مدعوم. فقط الصور (JPG, PNG, WEBP).');
+  if (/^image\/(heic|heif)/.test(mime) || ['.heic', '.heif'].includes(ext)) {
+    const error = new Error('صيغة HEIC غير مدعومة. غيّر إعداد الكاميرا إلى JPG أو أرسل الصورة كـ JPG.');
     error.status = 400;
-    cb(error, false);
+    return cb(error, false);
+  }
+
+  const okType = ALLOWED_MIME.includes(mime) || mime === '' || mime === 'application/octet-stream';
+  const okExt = ext === '' || ALLOWED_ORIGINAL_EXT.includes(ext);
+  if (okType || okExt) return cb(null, true);
+
+  const error = new Error('نوع الملف غير مدعوم. فقط الصور (JPG, PNG, WEBP).');
+  error.status = 400;
+  cb(error, false);
 };
 
 const upload = multer({

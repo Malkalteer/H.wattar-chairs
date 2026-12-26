@@ -1,38 +1,71 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Expand, Hand, Minimize, Pause, Play, ZoomIn, ZoomOut } from 'lucide-react';
 
-// كم بكسل سحب لكل لقطة: يجعل دورة كاملة تقريبًا بعرض العارض مهما كان عدد الصور
-const pxPerFrame = (width, count) => Math.max(4, (width * 0.9) / count);
+// دورة كاملة = سحب بعرض العارض × هذا الرقم (أكبر = أهدأ وأدق)
+const TURN_WIDTHS = 1.6;
+// ثانية لكل دورة في الدوران التلقائي
+const AUTO_TURN_SECONDS = 14;
+// نعومة اللحاق بالإصبع (أصغر = أنعم وأبطأ)
+const FOLLOW = 0.16;
+// احتكاك الاستمرار بعد ترك السحب (أقرب لـ 1 = يستمر أطول)
+const FRICTION = 0.94;
+
+const mod = (n, m) => ((n % m) + m) % m;
+// مزج مركّز في منتصف المسافة بين لقطتين: الصورة واضحة أغلب الوقت وتنتقل بنعومة
+const smoothstep = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+// رسم الصورة داخل اللوحة بنمط object-contain
+function drawContain(ctx, img, w, h, alpha) {
+  if (!img || !img.complete || !img.naturalWidth) return;
+  const s = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+  const dw = img.naturalWidth * s;
+  const dh = img.naturalHeight * s;
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+}
 
 /**
- * عارض 360°: صور متتابعة حول المنتج، يديرها الزائر بالسحب (ماوس أو لمس) أو بالأسهم.
- * frames: روابط الصور بالترتيب، reverse: عكس اتجاه السحب إن صُوّرت بالاتجاه المعاكس.
+ * عارض 360°: صور متتابعة حول المنتج يديرها الزائر بالسحب.
+ * الحركة مستمرة (ليست قفزًا بين الصور): كل لقطتين متجاورتين تُمزجان تدريجيًا،
+ * والموضع يلحق بالإصبع بنعومة ويستمر قليلًا بعد الترك كأنه مجسم حقيقي.
  */
 export default function Spin360Viewer({ frames = [], reverse = false, alt = '', className = '', autoPlay = true, compact = false }) {
   const count = frames.length;
-  const containerRef = useRef(null);
-  const drag = useRef(null);
-  const velocity = useRef(0);
-  const raf = useRef(0);
-  const [frame, setFrame] = useState(0);
+  const wrapRef = useRef(null);
+  const stageRef = useRef(null);
+  const canvasRef = useRef(null);
+  const images = useRef([]);
+  const sim = useRef({ pos: 0, target: 0, vel: 0, dragging: false, lastX: 0, lastT: 0, playing: autoPlay, dirty: true });
   const [loaded, setLoaded] = useState(0);
   const [playing, setPlaying] = useState(autoPlay);
   const [interacted, setInteracted] = useState(false);
+  const [frameLabel, setFrameLabel] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [origin, setOrigin] = useState('50% 50%');
   const [fullscreen, setFullscreen] = useState(false);
-  const ready = loaded >= count;
+  const ready = count > 0 && loaded >= count;
   const framesKey = frames.join('|');
+  const dir = reverse ? -1 : 1;
 
-  // تحميل كل اللقطات مسبقًا حتى يكون الدوران سلسًا
+  sim.current.playing = playing && ready && zoom === 1;
+
+  // تحميل كل اللقطات مسبقًا
   useEffect(() => {
     setLoaded(0);
-    setFrame(0);
     let cancelled = false;
-    const images = frames.map((src) => {
+    sim.current.pos = 0;
+    sim.current.target = 0;
+    images.current = frames.map((src) => {
       const img = new Image();
       img.decoding = 'async';
-      const done = () => !cancelled && setLoaded((n) => n + 1);
+      const done = () => {
+        if (cancelled) return;
+        sim.current.dirty = true;
+        setLoaded((n) => n + 1);
+      };
       img.onload = done;
       img.onerror = done;
       img.src = src;
@@ -40,105 +73,166 @@ export default function Spin360Viewer({ frames = [], reverse = false, alt = '', 
     });
     return () => {
       cancelled = true;
-      images.forEach((img) => { img.onload = null; img.onerror = null; });
+      images.current.forEach((img) => { img.onload = null; img.onerror = null; });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [framesKey]);
 
-  const step = useCallback((delta) => {
-    setFrame((f) => (((f + (reverse ? -delta : delta)) % count) + count) % count);
-  }, [count, reverse]);
-
-  // دوران تلقائي هادئ حتى يتفاعل الزائر
+  // مقاس اللوحة حسب الحاوية ودقة الشاشة
   useEffect(() => {
-    if (!playing || !ready || zoom > 1 || count < 2) return undefined;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) return undefined;
-    const ms = Math.max(40, Math.min(140, 4000 / count));
-    const id = setInterval(() => step(1), ms);
-    return () => clearInterval(id);
-  }, [playing, ready, zoom, count, step]);
+    const stage = stageRef.current;
+    const canvas = canvasRef.current;
+    if (!stage || !canvas) return undefined;
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(stage.clientWidth * dpr);
+      canvas.height = Math.round(stage.clientHeight * dpr);
+      sim.current.dirty = true;
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(stage);
+    return () => ro.disconnect();
+  }, [fullscreen]);
 
-  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  // حلقة الحركة والرسم
+  useEffect(() => {
+    if (!count) return undefined;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    let raf = 0;
+    let prev = performance.now();
+    let lastLabel = -1;
+
+    const tick = (now) => {
+      const dt = Math.min(0.05, (now - prev) / 1000);
+      prev = now;
+      const s = sim.current;
+
+      if (s.playing && !s.dragging && !reduce) s.target += (count / AUTO_TURN_SECONDS) * dt;
+
+      // استمرار بعد الترك
+      if (!s.dragging && Math.abs(s.vel) > 0.25) {
+        s.target += s.vel * dt;
+        s.vel *= FRICTION ** (dt * 60);
+      } else if (!s.dragging && !s.playing) {
+        // عند التوقف: يستقر بهدوء على أقرب لقطة حقيقية (بلا صورة مزدوجة)
+        s.vel = 0;
+        s.target = Math.round(s.target);
+      }
+
+      // اللحاق الناعم بالهدف (مستقل عن معدل الإطارات)
+      const diff = s.target - s.pos;
+      if (Math.abs(diff) > 0.0005) {
+        s.pos += diff * (1 - (1 - FOLLOW) ** (dt * 60));
+        s.dirty = true;
+      } else if (s.pos !== s.target) {
+        s.pos = s.target;
+        s.dirty = true;
+      }
+
+      if (s.dirty) {
+        s.dirty = false;
+        const canvas = canvasRef.current;
+        const ctx = canvas?.getContext('2d');
+        if (ctx) {
+          const p = mod(s.pos, count);
+          const i0 = Math.floor(p);
+          const i1 = (i0 + 1) % count;
+          const f = smoothstep(0.18, 0.82, p - i0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.imageSmoothingQuality = 'high';
+          // مزج اللقطتين المتجاورتين: يعطي دورانًا متصلًا بدل القفز
+          drawContain(ctx, images.current[i0], canvas.width, canvas.height, 1);
+          if (f > 0.001) drawContain(ctx, images.current[i1], canvas.width, canvas.height, f);
+          ctx.globalAlpha = 1;
+          const label = Math.round(p) % count;
+          if (label !== lastLabel) {
+            lastLabel = label;
+            setFrameLabel(label);
+          }
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [count]);
+
+  const nudge = useCallback((delta) => {
+    const s = sim.current;
+    s.vel = 0;
+    s.target = Math.round(s.target) + delta * dir;
+  }, [dir]);
+
+  const framesPerPx = () => count / ((stageRef.current?.clientWidth || 600) * TURN_WIDTHS);
 
   const onPointerDown = (e) => {
     if (!ready || count < 2) return;
-    cancelAnimationFrame(raf.current);
     setPlaying(false);
     setInteracted(true);
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    drag.current = { x: e.clientX, y: e.clientY, acc: 0, lastX: e.clientX, lastT: performance.now(), panX: 0, panY: 0 };
+    const s = sim.current;
+    s.dragging = true;
+    s.vel = 0;
+    s.lastX = e.clientX;
+    s.lastT = performance.now();
+    s.target = s.pos; // يبدأ من الموضع الظاهر تمامًا، بلا قفزة
   };
 
   const onPointerMove = (e) => {
-    const d = drag.current;
-    if (!d) return;
-    const width = containerRef.current?.clientWidth || 600;
+    const s = sim.current;
+    if (!s.dragging) return;
 
     if (zoom > 1) {
-      // عند التكبير: السحب يحرّك نقطة التكبير بدل التدوير
-      const rect = containerRef.current.getBoundingClientRect();
+      const rect = stageRef.current.getBoundingClientRect();
       setOrigin(`${((e.clientX - rect.left) / rect.width) * 100}% ${((e.clientY - rect.top) / rect.height) * 100}%`);
       return;
     }
 
     const now = performance.now();
-    velocity.current = (e.clientX - d.lastX) / Math.max(1, now - d.lastT);
-    d.lastX = e.clientX;
-    d.lastT = now;
-
-    d.acc += e.clientX - d.x;
-    d.x = e.clientX;
-    const per = pxPerFrame(width, count);
-    const frames = Math.trunc(d.acc / per);
-    if (frames) {
-      // السحب لليمين يدير المنتج لليمين
-      step(-frames);
-      d.acc -= frames * per;
-    }
+    const dx = e.clientX - s.lastX;
+    // السحب لليمين يدير المنتج لليمين
+    const delta = -dx * framesPerPx() * dir;
+    s.target += delta;
+    const dt = Math.max(8, now - s.lastT) / 1000;
+    // سرعة مُنعّمة لتجنّب الدفعات العشوائية عند الترك
+    s.vel = s.vel * 0.6 + (delta / dt) * 0.4;
+    s.lastX = e.clientX;
+    s.lastT = now;
   };
 
   const onPointerUp = () => {
-    if (!drag.current) return;
-    drag.current = null;
-    if (zoom > 1) return;
-    // استمرار خفيف للحركة بعد ترك السحب (قصور ذاتي)
-    let v = velocity.current * 16;
-    const width = containerRef.current?.clientWidth || 600;
-    const per = pxPerFrame(width, count);
-    let acc = 0;
-    const tick = () => {
-      v *= 0.92;
-      if (Math.abs(v) < 0.5) return;
-      acc += v;
-      const n = Math.trunc(acc / per);
-      if (n) { step(-n); acc -= n * per; }
-      raf.current = requestAnimationFrame(tick);
-    };
-    raf.current = requestAnimationFrame(tick);
+    const s = sim.current;
+    if (!s.dragging) return;
+    s.dragging = false;
+    // توقف الإصبع قبل الترك = لا استمرار
+    if (performance.now() - s.lastT > 80) s.vel = 0;
+    // حد أعلى هادئ للاستمرار
+    const max = count * 0.9;
+    s.vel = Math.max(-max, Math.min(max, s.vel));
   };
 
   const onKeyDown = (e) => {
-    if (e.key === 'ArrowLeft') { e.preventDefault(); setPlaying(false); step(1); }
-    if (e.key === 'ArrowRight') { e.preventDefault(); setPlaying(false); step(-1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); setPlaying(false); nudge(1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); setPlaying(false); nudge(-1); }
     if (e.key === ' ') { e.preventDefault(); setPlaying((p) => !p); }
   };
 
   const toggleZoom = (e) => {
     if (zoom > 1) { setZoom(1); setOrigin('50% 50%'); return; }
-    const rect = containerRef.current.getBoundingClientRect();
+    const rect = stageRef.current.getBoundingClientRect();
     if (e?.clientX) setOrigin(`${((e.clientX - rect.left) / rect.width) * 100}% ${((e.clientY - rect.top) / rect.height) * 100}%`);
     setPlaying(false);
+    sim.current.vel = 0;
     setZoom(2.2);
   };
 
   const toggleFullscreen = async () => {
-    const el = containerRef.current?.parentElement;
     try {
-      if (!document.fullscreenElement) await el?.requestFullscreen?.();
+      if (!document.fullscreenElement) await wrapRef.current?.requestFullscreen?.();
       else await document.exitFullscreen();
     } catch {
-      // ملء الشاشة غير مدعوم (مثل iPhone): نكتفي بالعرض العادي
+      // غير مدعوم (مثل iPhone)
     }
   };
 
@@ -154,42 +248,37 @@ export default function Spin360Viewer({ frames = [], reverse = false, alt = '', 
   const controlClass = 'flex h-9 w-9 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-900/5 dark:text-stone-200 dark:hover:bg-white/10';
 
   return (
-    <div className={`relative select-none overflow-hidden bg-stone-100 dark:bg-stone-900 ${fullscreen ? 'flex h-screen items-center justify-center' : ''} ${className}`}>
+    <div ref={wrapRef} className={`relative select-none overflow-hidden bg-stone-100 dark:bg-stone-900 ${fullscreen ? 'h-screen' : ''} ${className}`}>
       <div
-        ref={containerRef}
+        ref={stageRef}
         role="slider"
         tabIndex={0}
         aria-label={`عرض 360 درجة لـ ${alt}. اسحب أو استخدم الأسهم للتدوير`}
         aria-valuemin={1}
         aria-valuemax={count}
-        aria-valuenow={frame + 1}
-        aria-valuetext={`زاوية ${Math.round((frame / count) * 360)} درجة`}
+        aria-valuenow={frameLabel + 1}
+        aria-valuetext={`زاوية ${Math.round((frameLabel / count) * 360)} درجة`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onDoubleClick={toggleZoom}
         onKeyDown={onKeyDown}
-        className={`relative h-full w-full touch-pan-y outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30 ${zoom > 1 ? 'cursor-zoom-out' : ready ? 'cursor-grab active:cursor-grabbing' : 'cursor-progress'}`}
+        className={`relative h-full w-full outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30 ${zoom > 1 ? 'cursor-zoom-out' : ready ? 'cursor-grab active:cursor-grabbing' : 'cursor-progress'}`}
         style={{ touchAction: zoom > 1 ? 'none' : 'pan-y' }}
       >
-        {/* كل اللقطات مرسومة فوق بعضها، والظاهرة فقط الحالية: تبديل فوري بلا وميض */}
-        {frames.map((src, i) => (
-          <img
-            key={src}
-            src={src}
-            alt={i === frame ? alt : ''}
-            draggable={false}
-            className="pointer-events-none absolute inset-0 h-full w-full object-contain transition-transform duration-200"
-            style={{ visibility: i === frame ? 'visible' : 'hidden', transform: `scale(${zoom})`, transformOrigin: origin }}
-          />
-        ))}
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full transition-transform duration-300 ease-out"
+          style={{ transform: `scale(${zoom})`, transformOrigin: origin }}
+        />
+        {/* أول لقطة كصورة عادية حتى تجهز اللوحة (ولقارئات الشاشة) */}
+        {!ready && <img src={frames[0]} alt={alt} draggable={false} className="pointer-events-none absolute inset-0 h-full w-full object-contain" />}
       </div>
 
-      {/* شارة 360 */}
       <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-stone-900/80 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur" dir="ltr">360°</span>
 
-      {/* تحميل */}
       {!ready && (
         <div className="pointer-events-none absolute inset-x-6 bottom-6 rounded-full bg-white/80 p-1 shadow backdrop-blur dark:bg-stone-900/80">
           <div className="h-1.5 rounded-full bg-brand-600 transition-all" style={{ width: `${progress}%` }} />
@@ -197,19 +286,17 @@ export default function Spin360Viewer({ frames = [], reverse = false, alt = '', 
         </div>
       )}
 
-      {/* تلميح السحب */}
       {ready && !interacted && (
         <div className="pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full bg-stone-900/70 px-4 py-2 text-sm font-semibold text-white backdrop-blur animate-[fadeIn_.4s_ease-out]">
           <Hand size={16} /> اسحب لتدوير المنتج
         </div>
       )}
 
-      {/* أدوات التحكم */}
       {ready && (
         <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-white/60 bg-white/85 p-1 shadow-lg backdrop-blur dark:border-white/10 dark:bg-stone-900/85" dir="ltr">
-          <button type="button" className={controlClass} aria-label="تدوير لليسار" onClick={() => { setPlaying(false); setInteracted(true); step(1); }}><ChevronLeft size={18} /></button>
+          <button type="button" className={controlClass} aria-label="تدوير لليسار" onClick={() => { setPlaying(false); setInteracted(true); nudge(1); }}><ChevronLeft size={18} /></button>
           <button type="button" className={controlClass} aria-label={playing ? 'إيقاف الدوران' : 'تشغيل الدوران'} onClick={() => { setInteracted(true); setZoom(1); setPlaying((p) => !p); }}>{playing ? <Pause size={16} /> : <Play size={16} />}</button>
-          <button type="button" className={controlClass} aria-label="تدوير لليمين" onClick={() => { setPlaying(false); setInteracted(true); step(-1); }}><ChevronRight size={18} /></button>
+          <button type="button" className={controlClass} aria-label="تدوير لليمين" onClick={() => { setPlaying(false); setInteracted(true); nudge(-1); }}><ChevronRight size={18} /></button>
           {!compact && (
             <>
               <span className="mx-1 h-5 w-px bg-stone-300 dark:bg-stone-700" />

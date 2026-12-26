@@ -23,6 +23,7 @@ import {
   useObjectUrls,
 } from './adminUi';
 import SpinFramesField from './SpinFramesField';
+import { compressImages } from '../../utils/imageCompress';
 
 const emptyForm = (category = '') => ({
   name: '',
@@ -40,6 +41,7 @@ function ProductForm({ open, onClose, editing, categories, onSaved }) {
   const mainCategories = categories.filter((c) => !c.parent);
   const [form, setForm] = useState(emptyForm());
   const [images, setImages] = useState([]);
+  const [preparing, setPreparing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [spinFiles, setSpinFiles] = useState([]);
   const [spinReverse, setSpinReverse] = useState(false);
@@ -129,6 +131,19 @@ function ProductForm({ open, onClose, editing, categories, onSaved }) {
     }
   };
 
+  const pickImages = async (list) => {
+    const files = Array.from(list || []).slice(0, 5);
+    if (!files.length) return;
+    setPreparing(true);
+    try {
+      setImages(await compressImages(files, { maxEdge: 1600, quality: 0.85 }));
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setPreparing(false);
+    }
+  };
+
   const removeSpin = async () => {
     const ok = await confirm({ title: 'حذف عرض 360°؟', message: 'ستُحذف كل لقطات الدوران لهذا المنتج نهائيًا. صور المنتج العادية لن تتأثر.', confirmText: 'حذف العرض' });
     if (!ok) return;
@@ -156,7 +171,7 @@ function ProductForm({ open, onClose, editing, categories, onSaved }) {
       footer={(
         <>
           <Button variant="secondary" onClick={onClose}>إلغاء</Button>
-          <Button type="submit" form="product-form" disabled={saving}>{saving ? (uploadPct !== null ? `رفع صور 360° ${uploadPct}٪` : 'جارٍ الحفظ...') : editing ? 'حفظ التعديلات' : 'إضافة المنتج'}</Button>
+          <Button type="submit" form="product-form" disabled={saving || preparing}>{saving ? (uploadPct !== null ? `رفع صور 360° ${uploadPct}٪` : 'جارٍ الحفظ...') : editing ? 'حفظ التعديلات' : 'إضافة المنتج'}</Button>
         </>
       )}
     >
@@ -202,9 +217,9 @@ function ProductForm({ open, onClose, editing, categories, onSaved }) {
           )}
           <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-stone-300 px-4 py-6 text-center transition hover:border-brand-400 hover:bg-brand-50/30 dark:border-stone-700 dark:hover:border-brand-600 dark:hover:bg-brand-900/10">
             <ImagePlus size={22} className="text-stone-400" />
-            <span className="text-sm font-semibold text-stone-700 dark:text-stone-200">{images.length ? `${images.length} صورة محددة` : 'اختر صور المنتج'}</span>
+            <span className="text-sm font-semibold text-stone-700 dark:text-stone-200">{preparing ? 'جارٍ تجهيز الصور...' : images.length ? `${images.length} صورة محددة` : 'اختر صور المنتج'}</span>
             <span className="text-[11px] text-stone-500">JPG أو PNG أو WEBP · حتى 5 صور · 3MB للصورة{editing ? ' · الصور الجديدة تستبدل الحالية' : ''}</span>
-            <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={(e) => setImages(Array.from(e.target.files || []).slice(0, 5))} />
+            <input type="file" accept="image/*" multiple disabled={preparing} className="sr-only" onChange={(e) => { pickImages(e.target.files); e.target.value = ''; }} />
           </label>
           {images.length > 0 && <Button variant="ghost" size="sm" onClick={() => setImages([])}><X size={13} /> إلغاء الصور المختارة</Button>}
         </section>

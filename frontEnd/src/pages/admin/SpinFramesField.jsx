@@ -3,37 +3,13 @@ import { Info, Rotate3d, Trash2, X } from 'lucide-react';
 import Spin360Viewer from '../../components/ui/Spin360Viewer';
 import { imageUrl } from '../../utils/format';
 import { Button, Toggle, useObjectUrls } from './adminUi';
+import { compressImages } from '../../utils/imageCompress';
 
 export const MIN_SPIN_FRAMES = 8;
 export const MAX_SPIN_FRAMES = 72;
-const MAX_EDGE = 1200;
 
 // ترتيب طبيعي بالاسم: IMG_2 قبل IMG_10
 const naturalSort = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
-
-const loadImage = (file) => new Promise((resolve, reject) => {
-  const url = URL.createObjectURL(file);
-  const img = new Image();
-  img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-  img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad image')); };
-  img.src = url;
-});
-
-// تصغير وضغط داخل المتصفح: صور الجوال (5–10MB) تصبح ~150KB فيبقى الرفع سريعًا
-async function compressFrame(file, quality) {
-  const img = await loadImage(file);
-  const scale = Math.min(1, MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(img.naturalWidth * scale);
-  canvas.height = Math.round(img.naturalHeight * scale);
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#ffffff'; // خلفية بيضاء لصور PNG الشفافة
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
-  if (!blob) throw new Error('compress failed');
-  return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
-}
 
 export default function SpinFramesField({ files, onFiles, reverse, onReverse, current = [], onRemoveCurrent, removing }) {
   const [processing, setProcessing] = useState(null);
@@ -44,7 +20,7 @@ export default function SpinFramesField({ files, onFiles, reverse, onReverse, cu
 
   const pick = async (list) => {
     setError('');
-    const picked = Array.from(list || []).filter((f) => /^image\/(jpeg|png|webp)$/.test(f.type)).sort(naturalSort);
+    const picked = Array.from(list || []).filter((f) => !f.type || f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)).sort(naturalSort);
     if (!picked.length) return;
     if (picked.length < MIN_SPIN_FRAMES) {
       setError(`اختر ${MIN_SPIN_FRAMES} صور على الأقل (يفضّل 24 أو 36 لدوران أنعم).`);
@@ -56,14 +32,10 @@ export default function SpinFramesField({ files, onFiles, reverse, onReverse, cu
     const quality = selected.length > 40 ? 0.74 : 0.82;
     setProcessing({ done: 0, total: selected.length });
     try {
-      const out = [];
-      for (const file of selected) {
-        out.push(await compressFrame(file, quality));
-        setProcessing({ done: out.length, total: selected.length });
-      }
+      const out = await compressImages(selected, { maxEdge: 1200, quality }, (done, total) => setProcessing({ done, total }));
       onFiles(out);
-    } catch {
-      setError('تعذرت قراءة إحدى الصور. تأكد أنها JPG أو PNG أو WEBP.');
+    } catch (err) {
+      setError(err.message || 'تعذرت قراءة إحدى الصور.');
     } finally {
       setProcessing(null);
     }
@@ -101,7 +73,7 @@ export default function SpinFramesField({ files, onFiles, reverse, onReverse, cu
           {processing ? `جارٍ تجهيز الصور ${processing.done}/${processing.total}...` : shown.length ? 'استبدال صور 360°' : 'اختر صور الدوران (12، 24، 36...)'}
         </span>
         <span className="text-[11px] text-stone-500">من {MIN_SPIN_FRAMES} إلى {MAX_SPIN_FRAMES} صورة · تُرتّب تلقائيًا حسب اسم الملف · تُضغط قبل الرفع</span>
-        <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={Boolean(processing)} className="sr-only" onChange={(e) => { pick(e.target.files); e.target.value = ''; }} />
+        <input type="file" accept="image/*" multiple disabled={Boolean(processing)} className="sr-only" onChange={(e) => { pick(e.target.files); e.target.value = ''; }} />
       </label>
 
       {processing && (
