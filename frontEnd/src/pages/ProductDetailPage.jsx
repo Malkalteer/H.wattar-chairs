@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Heart, Minus, Plus, Star } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Heart, Minus, Plus, Rotate3d, Star } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
@@ -11,6 +11,7 @@ import LoadingState from '../components/ui/LoadingState';
 import Seo from '../components/Seo';
 import Price from '../components/ui/Price';
 import ColorLabel from '../components/ui/ColorLabel';
+import Spin360Viewer from '../components/ui/Spin360Viewer';
 import { useShowPrices } from '../context/SiteContext';
 import { CURRENCY } from '../config/locale';
 import { formatCurrency, hasOptions, imageUrl, getWhatsappNumber, whatsappLink } from '../utils/format';
@@ -31,8 +32,11 @@ export default function ProductDetailPage({ siteSettings }) {
   const [color, setColor] = useState('');
   const [colorHex, setColorHex] = useState('');
   const [fabric, setFabric] = useState('');
+  const [view, setView] = useState('photos');
 
   const galleryImages = product?.images?.length ? product.images.map((img) => imageUrl(img)) : [imageUrl('')];
+  const spinFrames = useMemo(() => (product?.spinImages || []).map((img) => imageUrl(img)), [product]);
+  const hasSpin = spinFrames.length > 0;
   const currentIndex = galleryImages.indexOf(selectedImage) >= 0 ? galleryImages.indexOf(selectedImage) : 0;
 
   const showNextImage = () => {
@@ -51,6 +55,8 @@ export default function ProductDetailPage({ siteSettings }) {
         const { data } = await api.get(`/products/${id}`);
         setProduct(data.product);
         setSelectedImage(imageUrl(data.product?.images?.[0]));
+        // نبدأ بعرض 360° إن وُجد
+        setView(data.product?.spinImages?.length ? 'spin' : 'photos');
         setReviews(data.reviews || []);
       } catch (error) {
         toast.error(error.response?.data?.message || 'تعذر تحميل المنتج.');
@@ -166,6 +172,9 @@ export default function ProductDetailPage({ siteSettings }) {
 
       <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
         <div className="luxury-panel rounded-[32px] p-4 sm:p-5">
+          {view === 'spin' && hasSpin ? (
+            <Spin360Viewer frames={spinFrames} reverse={product.spinReverse} alt={product.name} className="h-[420px] rounded-[26px] sm:h-[520px]" />
+          ) : (
           <div className="relative overflow-hidden rounded-[26px] bg-stone-100">
             <img src={selectedImage} alt={product.name} className="h-[420px] w-full object-cover sm:h-[520px]" />
             {galleryImages.length > 1 && (
@@ -179,15 +188,30 @@ export default function ProductDetailPage({ siteSettings }) {
               </>
             )}
           </div>
+          )}
 
-          {galleryImages.length > 1 && (
+          {(galleryImages.length > 1 || hasSpin) && (
             <div className="mt-4 grid grid-cols-4 gap-3">
+              {hasSpin && (
+                <button
+                  type="button"
+                  onClick={() => setView('spin')}
+                  aria-label="عرض 360 درجة"
+                  className={`relative overflow-hidden rounded-[18px] border-2 transition ${view === 'spin' ? 'border-brand-700 ring-2 ring-[rgb(var(--c-cream-2))] dark:ring-brand-900/40' : 'border-transparent opacity-85 hover:opacity-100'}`}
+                >
+                  <img src={spinFrames[0]} alt="" className="h-20 w-full object-cover opacity-60" />
+                  <span className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-stone-900/35 text-white">
+                    <Rotate3d size={20} />
+                    <span className="text-xs font-black" dir="ltr">360°</span>
+                  </span>
+                </button>
+              )}
               {galleryImages.map((image, index) => (
                 <button
                   key={`${image}-${index}`}
                   type="button"
-                  onClick={() => setSelectedImage(image)}
-                  className={`overflow-hidden rounded-[18px] border-2 transition ${selectedImage === image ? 'border-brand-700 ring-2 ring-[rgb(var(--c-cream-2))] dark:ring-brand-900/40' : 'border-transparent opacity-75 hover:opacity-100'}`}
+                  onClick={() => { setSelectedImage(image); setView('photos'); }}
+                  className={`overflow-hidden rounded-[18px] border-2 transition ${view !== 'spin' && selectedImage === image ? 'border-brand-700 ring-2 ring-[rgb(var(--c-cream-2))] dark:ring-brand-900/40' : 'border-transparent opacity-75 hover:opacity-100'}`}
                 >
                   <img src={image} alt={`${product.name}-${index + 1}`} className="h-20 w-full object-cover" />
                 </button>

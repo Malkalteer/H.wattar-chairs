@@ -1,4 +1,4 @@
-import { Heart, MessageCircle, ShoppingBag, Sparkles, Star } from 'lucide-react';
+import { Heart, MessageCircle, ShoppingBag, Sparkles, Star, Rotate3d } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
@@ -72,6 +72,12 @@ export default function ProductCard({ product }) {
         />
 
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/30 to-transparent" />
+
+        {product.spinImages?.length > 0 && (
+          <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-bold text-stone-800 shadow backdrop-blur-sm dark:bg-stone-900/85 dark:text-stone-100">
+            <Rotate3d size={12} /> <span dir="ltr">360°</span>
+          </span>
+        )}
 
         {product.inStock === false && (
           <span className="absolute bottom-3 right-3 rounded-full bg-stone-900/80 px-2.5 py-1 text-[10px] font-medium text-white">غير متوفر</span>

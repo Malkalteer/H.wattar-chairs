@@ -162,6 +162,9 @@ const updateProduct = async (req, res) => {
     }
 
     const updates = { ...req.body };
+    // صور 360 تُدار من مسارها الخاص فقط
+    delete updates.spinImages;
+    delete updates.spinReverse;
 
     if (updates.category !== undefined || updates.subcategory !== undefined) {
       const categoryError = await validateCategorySelection(
@@ -215,6 +218,7 @@ const deleteProduct = async (req, res) => {
     // إزالة المنتج من سلات ومفضلات المستخدمين
     await User.updateMany({}, { $pull: { favorites: product._id, cart: { product: product._id } } });
     removeUploads(product.images);
+    removeUploads(product.spinImages);
     await product.deleteOne();
     res.json({ message: 'تم حذف المنتج بنجاح.' });
   } catch (error) {
@@ -222,7 +226,61 @@ const deleteProduct = async (req, res) => {
   }
 };
 
+// PUT /api/products/:id/spin — يستبدل صور 360° (بالترتيب المرسل)
+const MIN_SPIN_FRAMES = 8;
+const updateSpin = async (req, res) => {
+  const uploaded = filesToUrls(req.files);
+  try {
+    const product = await Product.findById(req.params.id);
+    if (!product) {
+      removeUploads(uploaded);
+      return res.status(404).json({ message: 'المنتج غير موجود.' });
+    }
+
+    const reverse = req.body.spinReverse === true || req.body.spinReverse === 'true';
+    // بدون صور جديدة: تحديث اتجاه الدوران فقط
+    if (!uploaded.length) {
+      product.spinReverse = reverse;
+      await product.save();
+      return res.json({ product, message: 'تم تحديث عرض 360°.' });
+    }
+
+    if (uploaded.length < MIN_SPIN_FRAMES) {
+      removeUploads(uploaded);
+      return res.status(400).json({ message: `يحتاج عرض 360° إلى ${MIN_SPIN_FRAMES} صور على الأقل.` });
+    }
+
+    const previous = product.spinImages || [];
+    product.spinImages = uploaded;
+    product.spinReverse = reverse;
+    await product.save();
+    removeUploads(previous);
+    res.json({ product, message: `تم حفظ عرض 360° (${uploaded.length} صورة).` });
+  } catch (error) {
+    removeUploads(uploaded);
+    console.error('updateSpin error:', error.message);
+    res.status(500).json({ message: 'تعذر حفظ عرض 360°.' });
+  }
+};
+
+// DELETE /api/products/:id/spin
+const deleteSpin = async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id);
+    if (!product) return res.status(404).json({ message: 'المنتج غير موجود.' });
+    const previous = product.spinImages || [];
+    product.spinImages = [];
+    await product.save();
+    removeUploads(previous);
+    res.json({ product, message: 'تم حذف عرض 360°.' });
+  } catch (error) {
+    res.status(500).json({ message: 'تعذر حذف عرض 360°.' });
+  }
+};
+
 module.exports = {
+  updateSpin,
+  deleteSpin,
   getProducts,
   getProductById,
   createProduct,

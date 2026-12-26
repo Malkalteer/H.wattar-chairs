@@ -11,6 +11,9 @@ const productSchema = new mongoose.Schema(
     },
     subcategory: { type: String, default: '', trim: true },
     images: [{ type: String, required: true }],
+    // عرض 360°: صور متتابعة بالترتيب حول المنتج (يسحبها الزائر للتدوير)
+    spinImages: { type: [String], default: [] },
+    spinReverse: { type: Boolean, default: false },
     specs: {
       dimensions: { type: String, default: '' },
       materials: { type: String, default: '' },

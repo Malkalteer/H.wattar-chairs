@@ -6,9 +6,7 @@ const ALLOWED_ORIGINAL_EXT = ['.jpg', '.jpeg', '.png', '.webp'];
 const ALLOWED_MIME = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 
 // الملفات تُقرأ في الذاكرة أولًا (حد 3MB × 5)، ثم تُفحص، ثم تُحفظ في MongoDB فقط إن كانت صورًا حقيقية
-const upload = multer({
-  storage: multer.memoryStorage(),
-  fileFilter: (req, file, cb) => {
+const imageFilter = (req, file, cb) => {
     const okType = ALLOWED_MIME.includes(file.mimetype);
     const okExt = ALLOWED_ORIGINAL_EXT.includes(path.extname(file.originalname || '').toLowerCase());
 
@@ -17,9 +15,22 @@ const upload = multer({
     const error = new Error('نوع الملف غير مدعوم. فقط الصور (JPG, PNG, WEBP).');
     error.status = 400;
     cb(error, false);
-  },
+};
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  fileFilter: imageFilter,
   limits: { fileSize: 3 * 1024 * 1024, files: 5 },
 });
+
+// صور عرض 360° (حتى 72 لقطة؛ الواجهة تضغطها قبل الرفع)
+const MAX_SPIN_FRAMES = 72;
+upload.spin = multer({
+  storage: multer.memoryStorage(),
+  fileFilter: imageFilter,
+  limits: { fileSize: 3 * 1024 * 1024, files: MAX_SPIN_FRAMES },
+});
+upload.MAX_SPIN_FRAMES = MAX_SPIN_FRAMES;
 
 // يحدد النوع الحقيقي من أول بايتات الملف (وليس مما يدّعيه العميل)
 const detectImageType = (buf) => {

@@ -22,6 +22,7 @@ import {
   useConfirm,
   useObjectUrls,
 } from './adminUi';
+import SpinFramesField from './SpinFramesField';
 
 const emptyForm = (category = '') => ({
   name: '',
@@ -40,11 +41,21 @@ function ProductForm({ open, onClose, editing, categories, onSaved }) {
   const [form, setForm] = useState(emptyForm());
   const [images, setImages] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [spinFiles, setSpinFiles] = useState([]);
+  const [spinReverse, setSpinReverse] = useState(false);
+  const [spinCurrent, setSpinCurrent] = useState([]);
+  const [removingSpin, setRemovingSpin] = useState(false);
+  const [uploadPct, setUploadPct] = useState(null);
   const previews = useObjectUrls(images);
+  const confirm = useConfirm();
 
   useEffect(() => {
     if (!open) return;
     setImages([]);
+    setSpinFiles([]);
+    setUploadPct(null);
+    setSpinCurrent(editing?.spinImages || []);
+    setSpinReverse(Boolean(editing?.spinReverse));
     if (editing) {
       setForm({
         name: editing.name,
@@ -86,8 +97,27 @@ function ProductForm({ open, onClose, editing, categories, onSaved }) {
       }));
       images.forEach((file) => data.append('images', file));
 
-      if (editing) await api.put(`/products/${editing._id}`, data);
-      else await api.post('/products', data);
+      const { data: saved } = editing ? await api.put(`/products/${editing._id}`, data) : await api.post('/products', data);
+      const productId = editing?._id || saved?.product?._id;
+
+      // صور 360° تُرفع بعد حفظ المنتج على مسارها الخاص
+      const reverseChanged = spinCurrent.length > 0 && spinReverse !== Boolean(editing?.spinReverse);
+      if (productId && (spinFiles.length || reverseChanged)) {
+        const spin = new FormData();
+        spinFiles.forEach((file) => spin.append('frames', file));
+        spin.append('spinReverse', String(spinReverse));
+        try {
+          setUploadPct(0);
+          await api.put(`/products/${productId}/spin`, spin, {
+            timeout: 0,
+            onUploadProgress: (e) => e.total && setUploadPct(Math.round((e.loaded / e.total) * 100)),
+          });
+        } catch (error) {
+          toast.error(errorMessage(error, 'حُفظ المنتج لكن تعذر رفع صور 360°. حاول مجددًا.'));
+          onSaved();
+          return;
+        }
+      }
       toast.success(editing ? 'تم تحديث المنتج.' : 'تمت إضافة المنتج.');
       onSaved();
       onClose();
@@ -95,6 +125,23 @@ function ProductForm({ open, onClose, editing, categories, onSaved }) {
       toast.error(errorMessage(error, 'تعذر حفظ المنتج.'));
     } finally {
       setSaving(false);
+      setUploadPct(null);
+    }
+  };
+
+  const removeSpin = async () => {
+    const ok = await confirm({ title: 'حذف عرض 360°؟', message: 'ستُحذف كل لقطات الدوران لهذا المنتج نهائيًا. صور المنتج العادية لن تتأثر.', confirmText: 'حذف العرض' });
+    if (!ok) return;
+    setRemovingSpin(true);
+    try {
+      await api.delete(`/products/${editing._id}/spin`);
+      setSpinCurrent([]);
+      toast.success('تم حذف عرض 360°.');
+      onSaved();
+    } catch (error) {
+      toast.error(errorMessage(error, 'تعذر حذف عرض 360°.'));
+    } finally {
+      setRemovingSpin(false);
     }
   };
 
@@ -109,7 +156,7 @@ function ProductForm({ open, onClose, editing, categories, onSaved }) {
       footer={(
         <>
           <Button variant="secondary" onClick={onClose}>إلغاء</Button>
-          <Button type="submit" form="product-form" disabled={saving}>{saving ? 'جارٍ الحفظ...' : editing ? 'حفظ التعديلات' : 'إضافة المنتج'}</Button>
+          <Button type="submit" form="product-form" disabled={saving}>{saving ? (uploadPct !== null ? `رفع صور 360° ${uploadPct}٪` : 'جارٍ الحفظ...') : editing ? 'حفظ التعديلات' : 'إضافة المنتج'}</Button>
         </>
       )}
     >
@@ -160,6 +207,22 @@ function ProductForm({ open, onClose, editing, categories, onSaved }) {
             <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={(e) => setImages(Array.from(e.target.files || []).slice(0, 5))} />
           </label>
           {images.length > 0 && <Button variant="ghost" size="sm" onClick={() => setImages([])}><X size={13} /> إلغاء الصور المختارة</Button>}
+        </section>
+
+        <section className="space-y-3">
+          <div>
+            <h4 className="text-xs font-bold uppercase tracking-wide text-stone-400">عرض 360°</h4>
+            <p className="mt-1 text-xs text-stone-500">اختياري: صور متتابعة حول المنتج يديرها الزائر بالسحب في صفحة المنتج.</p>
+          </div>
+          <SpinFramesField
+            files={spinFiles}
+            onFiles={setSpinFiles}
+            reverse={spinReverse}
+            onReverse={setSpinReverse}
+            current={spinCurrent}
+            onRemoveCurrent={editing ? removeSpin : undefined}
+            removing={removingSpin}
+          />
         </section>
 
         <section className="space-y-3">
