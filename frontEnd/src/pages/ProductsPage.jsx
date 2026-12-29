@@ -6,6 +6,7 @@ import ProductSkeleton from '../components/ui/ProductSkeleton';
 import EmptyState from '../components/ui/EmptyState';
 import SectionHeading from '../components/ui/SectionHeading';
 import Seo from '../components/Seo';
+import CatalogDownload from '../components/ui/CatalogDownload';
 import { useShowPrices } from '../context/SiteContext';
 
 export default function ProductsPage() {
@@ -85,6 +86,9 @@ export default function ProductsPage() {
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <Seo title="منتجاتنا" description="تصفح كراسي ومجالس ومفروشات Wattar Chair بأسعار وتصاميم متنوعة." />
       <SectionHeading title="منتجاتنا" subtitle="تصفح مجموعتنا المميزة" />
+      <div className="-mt-4 mb-8 flex justify-center">
+        <CatalogDownload className="rounded-full border border-brand-200 bg-white/80 px-4 py-2 text-sm font-semibold text-brand-800 shadow-sm transition hover:bg-brand-50 dark:border-brand-900/40 dark:bg-stone-900/80 dark:text-brand-200" />
+      </div>
 
       <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="w-full lg:w-auto">

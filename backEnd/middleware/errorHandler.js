@@ -10,7 +10,10 @@ const errorHandler = (err, req, res, next) => {
 
   if (err.name === 'MulterError') {
     statusCode = 400;
-    message = err.code === 'LIMIT_FILE_SIZE' ? 'حجم الصورة كبير (الحد الأقصى 3 ميجابايت).' : 'تعذر رفع الملفات. تأكد من عدد وحجم الصور.';
+    const isPdf = /\/catalog\/file/.test(req.originalUrl || '');
+    message = err.code === 'LIMIT_FILE_SIZE'
+      ? (isPdf ? 'ملف الكتالوج كبير (الحد الأقصى 40 ميجابايت).' : 'حجم الصورة كبير (الحد الأقصى 3 ميجابايت).')
+      : 'تعذر رفع الملفات. تأكد من عدد وحجم الصور.';
   } else if (err.status) {
     statusCode = err.status;
   }

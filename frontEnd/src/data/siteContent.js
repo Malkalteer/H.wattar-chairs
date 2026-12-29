@@ -103,4 +103,5 @@ export const mergeSiteSettings = (settings = {}) => ({
   colorTheme: settings.colorTheme === 'olive' ? 'olive' : 'classic',
   contact: { ...defaultSiteContent.contact, ...(settings.contact || {}) },
   socialLinks: { ...defaultSiteContent.socialLinks, ...(settings.socialLinks || {}) },
+  catalog: settings.catalog && typeof settings.catalog === 'object' ? settings.catalog : {},
 });

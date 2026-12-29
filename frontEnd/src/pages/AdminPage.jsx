@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Bell,
+  BookOpen,
   ExternalLink,
   FolderTree,
   Images,
@@ -32,6 +33,7 @@ import ProjectsAdmin from './admin/ProjectsAdmin';
 import UsersAdmin from './admin/UsersAdmin';
 import CommentsAdmin from './admin/CommentsAdmin';
 import SettingsAdmin from './admin/SettingsAdmin';
+import CatalogAdmin from './admin/CatalogAdmin';
 
 const NAV = [
   { group: 'الرئيسية', items: [{ key: 'overview', label: 'نظرة عامة', icon: LayoutDashboard, description: 'ملخص أداء المتجر وآخر النشاطات' }] },
@@ -42,6 +44,7 @@ const NAV = [
       { key: 'products', label: 'المنتجات', icon: Package, description: 'إضافة المنتجات وتعديلها' },
       { key: 'categories', label: 'الأصناف', icon: FolderTree, description: 'تنظيم الأصناف الرئيسية والفرعية' },
       { key: 'projects', label: 'المعرض', icon: Images, description: 'مشاريع منفّذة تظهر في صفحة المعرض' },
+      { key: 'catalog', label: 'كتالوج PDF', icon: BookOpen, description: 'تصميم كتالوج الشركة وتصديره ونشره' },
     ],
   },
   {
@@ -221,6 +224,7 @@ export default function AdminPage({ onSettingsSaved }) {
               {tab === 'users' && <UsersAdmin currentUser={user} />}
               {tab === 'comments' && <CommentsAdmin onChanged={loadSummary} />}
               {tab === 'settings' && <SettingsAdmin onSettingsSaved={onSettingsSaved} />}
+              {tab === 'catalog' && <CatalogAdmin onSettingsSaved={onSettingsSaved} />}
             </div>
           </main>
         </div>

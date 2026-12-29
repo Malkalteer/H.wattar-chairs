@@ -26,6 +26,7 @@ import { applyPalette } from './config/palette';
 
 // لوحة التحكم تُحمَّل عند الحاجة فقط حتى لا يحمّلها زوار المتجر
 const AdminPage = lazy(() => import('./pages/AdminPage'));
+const CatalogPrintPage = lazy(() => import('./pages/CatalogPrintPage'));
 
 export default function App() {
   const { user, resendVerification } = useAuth();
@@ -95,6 +96,7 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/admin" element={<Suspense fallback={<div className="flex min-h-screen items-center justify-center text-sm text-stone-500">جارٍ تحميل لوحة التحكم...</div>}><AdminPage onSettingsSaved={applySettings} /></Suspense>} />
+          <Route path="/admin/catalog/print" element={<Suspense fallback={<div className="flex min-h-screen items-center justify-center text-sm text-stone-500">جارٍ تجهيز الكتالوج...</div>}><CatalogPrintPage /></Suspense>} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

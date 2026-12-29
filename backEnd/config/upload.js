@@ -42,6 +42,39 @@ upload.spin = multer({
 });
 upload.MAX_SPIN_FRAMES = MAX_SPIN_FRAMES;
 
+// ملف الكتالوج PDF (حتى 40MB): يُفحص من أول بايتاته (%PDF-) ثم يُحفظ في GridFS
+const MAX_PDF_MB = 40;
+upload.pdf = multer({
+  storage: multer.memoryStorage(),
+  fileFilter: (req, file, cb) => {
+    const mime = (file.mimetype || '').toLowerCase();
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    if (['application/pdf', 'application/octet-stream', ''].includes(mime) || ext === '.pdf') return cb(null, true);
+    const error = new Error('يجب أن يكون الملف بصيغة PDF.');
+    error.status = 400;
+    cb(error, false);
+  },
+  limits: { fileSize: MAX_PDF_MB * 1024 * 1024, files: 1 },
+});
+upload.MAX_PDF_MB = MAX_PDF_MB;
+
+upload.processPdf = async (req, res, next) => {
+  const file = req.file;
+  if (!file) return res.status(400).json({ message: 'اختر ملف PDF للرفع.' });
+  if (file.buffer.slice(0, 5).toString('ascii') !== '%PDF-') {
+    return res.status(400).json({ message: 'الملف ليس PDF صالحًا.' });
+  }
+  try {
+    const filename = `catalog-${Date.now()}-${Math.round(Math.random() * 1e6)}.pdf`;
+    await gridfs.saveBuffer(filename, file.buffer, 'application/pdf');
+    file.filename = filename;
+    next();
+  } catch (error) {
+    console.error('processPdf error:', error.message);
+    res.status(500).json({ message: 'تعذر حفظ ملف الكتالوج.' });
+  }
+};
+
 // يحدد النوع الحقيقي من أول بايتات الملف (وليس مما يدّعيه العميل)
 const detectImageType = (buf) => {
   if (buf.length < 12) return null;

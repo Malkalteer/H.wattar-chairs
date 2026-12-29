@@ -141,4 +141,97 @@ const updateSiteSettings = async (req, res) => {
   }
 };
 
-module.exports = { getSiteSettings, updateSiteSettings };
+// ===== كتالوج PDF =====
+const str = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+const isImageRef = (value) => typeof value === 'string' && value.length <= 2048 && (/^\/uploads\/[A-Za-z0-9._-]+$/.test(value) || /^https:\/\//.test(value));
+const idList = (value, max = 500) => (Array.isArray(value) ? value : [])
+  .filter((v) => typeof v === 'string' && /^[a-f0-9]{24}$/i.test(v))
+  .slice(0, max);
+
+const getOrCreateSettings = async () => (await SiteSettings.findOne()) || new SiteSettings();
+
+// PUT /api/site/catalog — إعدادات تصميم الكتالوج (+ شعار اختياري في الحقل logo)
+const updateCatalog = async (req, res) => {
+  const uploadedLogo = req.files?.[0]?.filename ? `/uploads/${req.files[0].filename}` : '';
+  try {
+    let incoming = req.body.catalog;
+    if (typeof incoming === 'string') {
+      try { incoming = JSON.parse(incoming); } catch { incoming = null; }
+    }
+    if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
+      removeUploads(uploadedLogo);
+      return res.status(400).json({ message: 'بيانات الكتالوج غير صالحة.' });
+    }
+
+    const settings = await getOrCreateSettings();
+    const current = settings.catalog?.toObject ? settings.catalog.toObject() : { ...(settings.catalog || {}) };
+    const previousLogo = current.logo || '';
+
+    const next = {
+      ...current,
+      title: str(incoming.title, 80) || 'كتالوج المنتجات',
+      subtitle: str(incoming.subtitle, 160),
+      intro: str(incoming.intro, 2500),
+      siteUrl: /^https?:\/\/[^\s]+$/.test(str(incoming.siteUrl, 200)) ? str(incoming.siteUrl, 200).replace(/\/+$/, '') : '',
+      coverImage: isImageRef(incoming.coverImage) ? incoming.coverImage : '',
+      aboutImage: isImageRef(incoming.aboutImage) ? incoming.aboutImage : '',
+      stats: (Array.isArray(incoming.stats) ? incoming.stats : [])
+        .map((st) => ({ value: str(st?.value, 20), label: str(st?.label, 40) }))
+        .filter((st) => st.value && st.label)
+        .slice(0, 4),
+      categories: Array.isArray(incoming.categories)
+        ? incoming.categories.filter((c) => typeof c === 'string' && c.trim()).map((c) => c.trim().slice(0, 60)).slice(0, 100)
+        : undefined,
+      excluded: idList(incoming.excluded),
+      fullPage: Array.isArray(incoming.fullPage) ? idList(incoming.fullPage) : undefined,
+    };
+
+    if (uploadedLogo) next.logo = uploadedLogo;
+    else if (incoming.removeLogo === true) next.logo = '';
+
+    settings.set('catalog', next);
+    await settings.save();
+    if (previousLogo && previousLogo !== settings.catalog.logo) removeUploads(previousLogo);
+    res.json({ settings, message: 'تم حفظ إعدادات الكتالوج.' });
+  } catch (error) {
+    removeUploads(uploadedLogo);
+    console.error('updateCatalog error:', error.message);
+    res.status(500).json({ message: 'تعذر حفظ إعدادات الكتالوج.' });
+  }
+};
+
+// PUT /api/site/catalog/file — نشر ملف PDF للزوار (يستبدل السابق)
+const publishCatalogFile = async (req, res) => {
+  const fileUrl = `/uploads/${req.file.filename}`;
+  try {
+    const settings = await getOrCreateSettings();
+    const previous = settings.catalog?.fileUrl || '';
+    settings.set('catalog.fileUrl', fileUrl);
+    settings.set('catalog.fileSize', req.file.size);
+    settings.set('catalog.publishedAt', new Date());
+    await settings.save();
+    if (previous && previous !== fileUrl) removeUploads(previous);
+    res.json({ settings, message: 'تم نشر الكتالوج للزوار.' });
+  } catch (error) {
+    removeUploads(fileUrl);
+    res.status(500).json({ message: 'تعذر نشر الكتالوج.' });
+  }
+};
+
+// DELETE /api/site/catalog/file — إيقاف نشر الكتالوج
+const unpublishCatalogFile = async (req, res) => {
+  try {
+    const settings = await getOrCreateSettings();
+    const previous = settings.catalog?.fileUrl || '';
+    settings.set('catalog.fileUrl', '');
+    settings.set('catalog.fileSize', 0);
+    settings.set('catalog.publishedAt', null);
+    await settings.save();
+    removeUploads(previous);
+    res.json({ settings, message: 'تم إيقاف نشر الكتالوج.' });
+  } catch (error) {
+    res.status(500).json({ message: 'تعذر إيقاف نشر الكتالوج.' });
+  }
+};
+
+module.exports = { getSiteSettings, updateSiteSettings, updateCatalog, publishCatalogFile, unpublishCatalogFile };

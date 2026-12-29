@@ -2,7 +2,7 @@ const path = require('path');
 const gridfs = require('../config/gridfs');
 
 const FILENAME_RE = /^[A-Za-z0-9._-]{1,100}$/;
-const MIME_BY_EXT = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+const MIME_BY_EXT = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.pdf': 'application/pdf' };
 
 // GET /uploads/:filename — يقدّم الصورة من MongoDB
 const serveUpload = async (req, res) => {
@@ -28,6 +28,12 @@ const serveUpload = async (req, res) => {
       'X-Content-Type-Options': 'nosniff',
       'Content-Security-Policy': "default-src 'none'; img-src 'self'; sandbox",
     });
+    // ملف الكتالوج يُنزَّل باسم واضح بدل فتحه داخل صفحة معزولة
+    if (mime === 'application/pdf') {
+      const wanted = String(req.query.name || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 80).replace(/\.pdf$/i, '');
+      const downloadName = `${wanted || 'catalog'}.pdf`;
+      res.set('Content-Disposition', `attachment; filename="catalog.pdf"; filename*=UTF-8''${encodeURIComponent(downloadName)}`);
+    }
 
     const since = req.headers['if-modified-since'];
     if (since && new Date(since) >= lastModified) return res.status(304).end();

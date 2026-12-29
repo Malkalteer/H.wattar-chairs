@@ -29,6 +29,25 @@ const siteSettingsSchema = new mongoose.Schema(
     showPrices: { type: Boolean, default: true },
     // لوحة ألوان الموقع: classic (البني الأصلي) أو olive (بيج/زيتي/برتقالي)
     colorTheme: { type: String, enum: ['classic', 'olive'], default: 'classic' },
+    // كتالوج PDF: إعدادات التصميم + الملف المنشور للزوار
+    catalog: {
+      title: { type: String, default: 'كتالوج المنتجات' },
+      subtitle: { type: String, default: '' },
+      intro: { type: String, default: '' },
+      logo: { type: String, default: '' },
+      coverImage: { type: String, default: '' },
+      aboutImage: { type: String, default: '' },
+      siteUrl: { type: String, default: '' },
+      stats: { type: [{ _id: false, value: String, label: String }], default: undefined },
+      // undefined = كل الأصناف بالترتيب الافتراضي
+      categories: { type: [String], default: undefined },
+      excluded: { type: [String], default: [] },
+      // undefined = المنتجات المميزة تأخذ صفحة كاملة
+      fullPage: { type: [String], default: undefined },
+      fileUrl: { type: String, default: '' },
+      fileSize: { type: Number, default: 0 },
+      publishedAt: { type: Date, default: null },
+    },
     contact: {
       phone: { type: String, default: '+963900000000' },
       whatsapp: { type: String, default: '963900000000' },

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import CatalogDownload from '../ui/CatalogDownload';
 import { displayWhatsapp, getWhatsappNumber, telHref, whatsappLink } from '../../utils/format';
 
 const socialNetworks = [
@@ -52,6 +53,7 @@ export default function Footer({ siteSettings }) {
         <div>
           <h3 className="mb-3 text-xl font-bold text-white">{siteSettings.companyName}</h3>
           <p className="text-sm text-stone-300">{siteSettings.aboutText}</p>
+          <CatalogDownload siteSettings={siteSettings} className="mt-4 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20" />
         </div>
 
         <div>
